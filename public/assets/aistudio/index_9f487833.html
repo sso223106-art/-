@@ -1,0 +1,77 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مونتاج غزال</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b1420">
+<style>
+:root{--bg:#1b1420;--p:#2a2031;--t:#f6eef7;--a:#ffbf47;--b:#4a3a55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px system-ui,Tahoma}
+header{padding:10px 14px;display:flex;justify-content:space-between;align-items:center}h1{margin:0;font-size:20px}
+main{display:grid;grid-template-columns:1fr 340px;gap:12px;padding:0 12px 20px}@media(max-width:800px){main{grid-template-columns:1fr}}
+canvas{width:100%;max-height:62vh;object-fit:contain;background:#000;border-radius:8px}
+button,select,input,textarea,label.f{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--b);border-radius:6px;padding:8px 10px;max-width:100%}
+button,label.f{cursor:pointer}.go{background:var(--a);color:#1b1420;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
+#tl{display:flex;gap:2px;overflow-x:auto;direction:ltr;padding:4px 0}
+.c{height:52px;flex:none;padding:4px;font-size:11px;overflow:hidden;background:var(--b)}.c.on{outline:2px solid var(--a)}
+details{background:var(--p);border-radius:8px;padding:8px 10px;margin-bottom:8px}summary{cursor:pointer;font-weight:700}
+input[type=range]{width:100%;direction:ltr}textarea{width:100%}#st{color:var(--a);min-height:20px}#caps input{width:100%;margin-top:4px}#caps{max-height:240px;overflow:auto}
+[hidden]{display:none}
+</style></head><body>
+<header><h1>مونتاج غزال</h1><button class="go" id="exp">تصدير الفيديو</button></header>
+<main><section>
+<canvas id="cv"></canvas>
+<input type="range" id="seek" min="0" max="0" step="0.01" value="0">
+<div class="row"><button id="play">تشغيل</button><span id="time"></span><button id="split">قص هنا</button><button id="del">حذف المقطع</button><button id="left">قدّم المقطع</button><button id="right">أخّر المقطع</button><button id="undo">تراجع</button></div>
+<div id="tl"></div>
+<div class="row"><label class="f go">إضافة فيديوهات<input type="file" id="vid" accept="video/*" multiple hidden></label><label class="f">إضافة أغنية أو صوت<input type="file" id="aud" accept="audio/*" hidden></label></div>
+<div id="st" role="status">ابدئي بإضافة فيديو.</div>
+</section><aside>
+<details open><summary>الذكاء الاصطناعي</summary>
+<div class="row"><button id="sil">حذف الصمت</button><label>الحساسية <select id="th"><option value="0.012">هادية</option><option value="0.025" selected>متوسطة</option><option value="0.05">قوية</option></select></label></div>
+<div class="row"><select id="model"><option value="base">سريع (دقة متوسطة)</option><option value="small" selected>أدق (أبطأ)</option></select><button class="go" id="ai">كابشن عربي تلقائي</button></div>
+<textarea id="fill" rows="2">اه آه اها امم إمم ممم يعني</textarea><button id="nofill">حذف الكلمات الزائدة</button></details>
+<details><summary>شكل الكابشن</summary><div class="row"><select id="anim"><option value="hi">إضاءة الكلمة</option><option value="pop">نطّة</option><option value="one">كلمة كلمة</option><option value="none">بدون كابشن</option></select><input type="color" id="col" value="#ffbf47" aria-label="لون"></div><div id="caps"></div></details>
+<details><summary>النصوص</summary><textarea id="txt" rows="2" placeholder="اكتبي النص"></textarea><div class="row"><select id="pos"><option value="0.12">فوق</option><option value="0.5">النص</option><option value="0.88">تحت</option></select><label>ثواني <input type="number" id="dur" value="4" min="1" style="width:70px"></label><button id="addt">إضافة عند المؤشر</button></div><div id="texts"></div></details>
+<details><summary>المؤثرات والانتقالات</summary><div class="row"><select id="fx" aria-label="مؤثر"><option value="none">بدون مؤثر</option><option value="grayscale(1)">أبيض وأسود</option><option value="sepia(.7)">سيبيا</option><option value="saturate(1.6) contrast(1.15)">ألوان قوية</option><option value="brightness(1.15) sepia(.2)">دافي</option><option value="blur(3px)">ضبابي</option></select><select id="tr" aria-label="انتقال"><option value="none">بدون انتقال</option><option value="fade">تلاشي</option><option value="slide">انزلاق</option><option value="zoom">زووم</option></select></div><small>المؤثر والانتقال للمقطع المحدد.</small></details>
+<details><summary>الصوت والمقاس</summary><div class="row">صوت الفيديو<input type="range" id="vv" min="0" max="1" step=".05" value="1">صوت الأغنية<input type="range" id="mv" min="0" max="1" step=".05" value=".5"><select id="size"><option value="1080x1920">طولي 9:16</option><option value="1920x1080">عرضي 16:9</option><option value="1080x1080">مربع 1:1</option></select></div></details>
+</aside></main>
+<script type="module">
+const $=id=>document.getElementById(id),cv=$('cv'),x=cv.getContext('2d');
+let clips=[],texts=[],hist=[],sel=0,t=0,playing=false,cur=null,ac,out,vg,mg,music=null,rec=null,busy=false;
+const say=m=>$('st').textContent=m,len=c=>c.b-c.a,total=()=>clips.reduce((s,c)=>s+len(c),0);
+function audio(){if(!ac){ac=new AudioContext();out=ac.createMediaStreamDestination();vg=ac.createGain();mg=ac.createGain();[vg,mg].forEach(g=>{g.connect(ac.destination);g.connect(out)});vg.gain.value=$('vv').value;mg.gain.value=$('mv').value}ac.resume()}
+function at(time){let s=0;for(let i=0;i<clips.length;i++){const d=len(clips[i]);if(time<s+d||i==clips.length-1)return{i,c:clips[i],start:s,local:clips[i].a+Math.min(d,time-s)};s+=d}}
+const save=()=>{hist.push(clips.map(c=>({...c})));if(hist.length>40)hist.shift()};
+function ui(){t=Math.min(t,total());$('seek').max=total();$('tl').innerHTML='';clips.forEach((c,i)=>{const b=document.createElement('button');b.className='c'+(i==sel?' on':'');b.style.width=Math.max(44,len(c)*14)+'px';b.textContent=`${i+1}. ${len(c).toFixed(1)}ث`;b.onclick=()=>{sel=i;let s=clips.slice(0,i).reduce((n,c)=>n+len(c),0);seek(s);$('fx').value=c.fx;$('tr').value=c.tr;ui()};$('tl').append(b)})}
+function seek(v){t=v;cur=null;sync();$('seek').value=v}
+function sync(){if(!clips.length){cur?.src.v.pause();cur=null;return}const p=at(t),v=p.c.src.v;if(!cur||cur.c!==p.c){if(cur&&cur.src.v!==v)cur.src.v.pause();cur={...p,src:p.c.src};v.currentTime=p.local}
+if(playing&&v.paused&&!v.seeking)v.play();if(!playing)v.pause()}
+function setPlay(on){if(on&&!clips.length)return;audio();playing=on;$('play').textContent=on?'إيقاف':'تشغيل';if(on&&t>=total()-.05)t=0;cur=null;sync();if(music){music.currentTime=t%(music.duration||1);on?music.play():music.pause()}}
+function tick(){if(playing&&cur){const v=cur.src.v,c=cur.c;if(!v.seeking){t=cur.start+Math.max(0,v.currentTime-c.a);if(v.currentTime>=c.b-.03||v.ended){const n=cur.i+1;if(n>=clips.length){t=total();setPlay(false);rec?.stop()}else{t=cur.start+len(c)+.001;v.pause();cur=null;sync()}}}$('seek').value=t}draw();$('time').textContent=`${t.toFixed(1)} / ${total().toFixed(1)}`;requestAnimationFrame(tick)}
+function line(text,y,size,color){x.font=`800 ${size}px system-ui,Tahoma`;x.lineWidth=size/6;x.strokeStyle='#000';x.fillStyle=color;x.textAlign='center';x.direction='rtl';x.strokeText(text,cv.width/2,y,cv.width*.92);x.fillText(text,cv.width/2,y,cv.width*.92)}
+function draw(){const[W,H]=$('size').value.split('x').map(Number);if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}x.fillStyle='#000';x.fillRect(0,0,W,H);if(!cur)return;const c=cur.c,v=c.src.v,k=Math.min(W/v.videoWidth,H/v.videoHeight)||0,p=Math.min(1,(v.currentTime-c.a)/.5);let w=v.videoWidth*k,h=v.videoHeight*k;x.save();x.filter=c.fx;if(c.tr=='fade')x.globalAlpha=Math.max(0,p);if(c.tr=='zoom'){const z=1.3-.3*p;w*=z;h*=z}const dx=c.tr=='slide'?(1-p)*W:0;x.drawImage(v,(W-w)/2+dx,(H-h)/2,w,h);x.restore();x.textBaseline='middle';const u=Math.min(W,H);
+texts.filter(o=>t>=o.s&&t<o.s+o.d).forEach(o=>o.text.split('\n').forEach((l,i)=>line(l,H*o.y+i*u*.09,u*.07,'#fff')));caption(v.currentTime,c.src,u)}
+function groups(src){const g=[];src.words.forEach(w=>{const l=g.at(-1);if(l&&l.length<4&&w.s-l.at(-1).e<.8)l.push(w);else g.push([w])});return g}
+function caption(time,src,u){const mode=$('anim').value;if(mode=='none'||!src.words.length)return;const g=groups(src).find(g=>time>=g[0].s&&time<=g.at(-1).e+.2);if(!g)return;const now=g.findLast(w=>time>=w.s)||g[0],col=$('col').value,y=cv.height*.76;let size=u*.075;
+if(mode=='one')return line(now.w,y,size*1.6,col);if(mode=='pop')size*=1+.25*Math.max(0,1-(time-g[0].s)/.25);
+x.font=`800 ${size}px system-ui,Tahoma`;const sp=size*.3,ws=g.map(w=>x.measureText(w.w).width),sum=ws.reduce((a,b)=>a+b,0)+sp*(g.length-1),k=Math.min(1,cv.width*.92/sum);x.save();x.translate(cv.width/2,y);x.scale(k,k);x.direction='rtl';x.textAlign='right';x.lineWidth=size/6;x.strokeStyle='#000';let px=sum/2;g.forEach((w,i)=>{x.fillStyle=w===now?col:'#fff';x.strokeText(w.w,px,0);x.fillText(w.w,px,0);px-=ws[i]+sp});x.restore()}
+$('vid').onchange=async e=>{audio();save();for(const file of e.target.files){const v=document.createElement('video');v.src=URL.createObjectURL(file);v.playsInline=true;v.preload='auto';try{await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;v.load()})}catch{say('الصيغة مش مدعومة: '+file.name);continue}ac.createMediaElementSource(v).connect(vg);const src={v,file,words:[]};clips.push({src,a:0,b:v.duration,fx:'none',tr:'none'})}e.target.value='';seek(t);ui();say('تمام، الفيديوهات اتضافت.')};
+$('aud').onchange=e=>{const f=e.target.files[0];if(!f)return;audio();music?.pause();music=new Audio(URL.createObjectURL(f));music.loop=true;ac.createMediaElementSource(music).connect(mg);say('الصوت اتضاف: '+f.name)};
+$('play').onclick=()=>setPlay(!playing);$('seek').oninput=e=>{setPlay(false);seek(+e.target.value)};
+$('split').onclick=()=>{if(!clips.length)return;const p=at(t);if(p.local-p.c.a<.1||p.c.b-p.local<.1)return say('حركي المؤشر لنص المقطع.');save();clips.splice(p.i,1,{...p.c,b:p.local},{...p.c,a:p.local,tr:'none'});sel=p.i+1;cur=null;sync();ui()};
+$('del').onclick=()=>{if(!clips[sel])return;setPlay(false);save();clips.splice(sel,1);sel=0;seek(0);ui()};
+const move=d=>{const j=sel+d;if(!clips[j]||!clips[sel])return;setPlay(false);save();[clips[sel],clips[j]]=[clips[j],clips[sel]];sel=j;cur=null;sync();ui()};$('left').onclick=()=>move(-1);$('right').onclick=()=>move(1);
+$('undo').onclick=()=>{if(!hist.length)return;setPlay(false);clips=hist.pop();sel=0;seek(0);ui()};
+['fx','tr'].forEach(k=>$(k).onchange=e=>{if(clips[sel]){save();clips[sel][k]=e.target.value}});
+$('vv').oninput=e=>{audio();vg.gain.value=e.target.value};$('mv').oninput=e=>{audio();mg.gain.value=e.target.value};
+$('addt').onclick=()=>{const o={text:$('txt').value.trim(),s:t,d:+$('dur').value,y:+$('pos').value};if(!o.text)return;texts.push(o);const b=document.createElement('button');b.textContent='حذف: '+o.text.slice(0,20);b.onclick=()=>{texts.splice(texts.indexOf(o),1);b.remove()};$('texts').append(b)};
+function cut(src,ranges){const next=[];clips.forEach(c=>{if(c.src!==src)return next.push(c);let a=c.a;ranges.forEach(([s,e])=>{if(e<=a||s>=c.b)return;if(s-a>.15)next.push({...c,a,b:s});a=Math.max(a,e)});if(c.b-a>.15)next.push({...c,a})});clips=next}
+async function pcm(file){const c=new AudioContext({sampleRate:16000}),b=await c.decodeAudioData(await file.arrayBuffer());c.close();const d=new Float32Array(b.length);for(let n=0;n<b.numberOfChannels;n++){const ch=b.getChannelData(n);for(let i=0;i<d.length;i++)d[i]+=ch[i]/b.numberOfChannels}return d}
+async function job(fn){if(busy||!clips.length)return say(busy?'استني العملية اللي شغالة.':'أضيفي فيديو الأول.');busy=true;setPlay(false);try{await fn([...new Set(clips.map(c=>c.src))])}catch(e){console.error(e);say('حصل خطأ: '+e.message)}busy=false;sel=0;seek(0);ui()}
+$('sil').onclick=()=>job(async list=>{save();const before=total(),th=+$('th').value;for(const src of list){say('بفحص الصمت…');const d=await pcm(src.file),r=[];let from=null;for(let i=0;i<=d.length;i+=320){let s=0;for(let j=i;j<i+320&&j<d.length;j++)s+=d[j]*d[j];const quiet=i<d.length&&Math.sqrt(s/320)<th;if(quiet&&from===null)from=i/16000;if(!quiet&&from!==null){if(i/16000-from>.6)r.push([from+.15,i/16000-.15]);from=null}}cut(src,r)}say(`اتحذف ${(before-total()).toFixed(1)} ثانية صمت.`)});
+let asr,loaded;
+$('ai').onclick=()=>job(async list=>{const m=$('model').value;if(loaded!=m){say('بحمّل الموديل (أول مرة محتاجة نت ووقت)…');const{pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5');asr=await pipeline('automatic-speech-recognition',`onnx-community/whisper-${m}_timestamped`,{dtype:'q8',progress_callback:p=>p.status=='progress'&&say(`تحميل الموديل ${Math.round(p.progress)}%`)});loaded=m}
+for(const src of list){say('بسمع الفيديو وبكتب الكلام… سيبي الصفحة مفتوحة.');const r=await asr(await pcm(src.file),{language:'arabic',task:'transcribe',return_timestamps:'word',chunk_length_s:30,stride_length_s:5});src.words=r.chunks.map(c=>({w:c.text.trim(),s:c.timestamp[0],e:c.timestamp[1]??c.timestamp[0]+.4})).filter(w=>w.w)}
+$('caps').innerHTML='';list.forEach(src=>groups(src).forEach(g=>{const i=document.createElement('input');i.value=g.map(w=>w.w).join(' ');i.onchange=()=>{const n=i.value.trim().split(/\s+/).filter(Boolean),s=g[0].s,e=g.at(-1).e,d=(e-s)/(n.length||1),k=src.words.indexOf(g[0]),made=n.map((w,j)=>({w,s:s+j*d,e:s+(j+1)*d}));src.words.splice(k,g.length,...made);g=made;if(!made.length)i.remove()};$('caps').append(i)}));say('الكابشن جاهز. راجعيه وعدّلي من «شكل الكابشن».')});
+const norm=s=>s.replace(/[^\u0621-\u064Aa-z]/gi,'').replace(/[أإآ]/g,'ا');
+$('nofill').onclick=()=>job(async list=>{if(!list.some(s=>s.words.length))return say('اعملي الكابشن الأول.');save();const bad=new Set($('fill').value.split(/\s+/).map(norm));let n=0;list.forEach(src=>{const f=src.words.filter(w=>bad.has(norm(w.w)));n+=f.length;cut(src,f.map(w=>[w.s,w.e]));src.words=src.words.filter(w=>!f.includes(w))});say(`اتحذف ${n} كلمة زائدة.`)});
+$('exp').onclick=()=>{if(!clips.length||busy||rec)return;audio();const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));setPlay(false);seek(0);const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...out.stream.getAudioTracks()]),parts=[];rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:12e6});rec.ondataavailable=e=>parts.push(e.data);rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download='ghazal.'+(type.includes('mp4')?'mp4':'webm');a.textContent='حمّلي الفيديو';a.style.color='var(--a)';$('st').replaceChildren(a);a.click();rec=null};say('بصدّر… سيبي الشاشة مفتوحة لحد ما يخلص.');setTimeout(()=>{rec.start(1000);setPlay(true)},500)};
+tick();
+</script></body></html>

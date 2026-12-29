@@ -1,0 +1,36 @@
+{
+  "id": "/",
+  "name": "مونتاج غزال",
+  "short_name": "مونتاج غزال",
+  "description": "محرر فيديو عربي متكامل مع قص ودمج وتعديل السرعة وحذف الصمت ومرئيات الصوت وكابشن تلقائي باللهجتين المصرية والفلسطينية وتصدير 1080p.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "any",
+  "background_color": "#150e0f",
+  "theme_color": "#150e0f",
+  "categories": ["photo", "video", "multimedia", "utilities"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

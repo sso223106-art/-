@@ -1,0 +1,6 @@
+{
+  "name": "مونتاج غزال",
+  "description": "محرر فيديو عربي من اليمين إلى اليسار مع قص ودمج وترتيب المقاطع وحذف الصمت والكلمات الزائدة وكابشن تلقائي باللهجتين المصرية والفلسطينية وتصدير 1080p بدون علامة مائية.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
